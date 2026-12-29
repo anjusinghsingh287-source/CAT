@@ -1,0 +1,382 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidPercent(val) {
+      return val is number && val >= 0 && val <= 100;
+    }
+
+    function isValidScore(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.usageMode in ['personal', 'saas', 'both'] &&
+        data.platformScope in ['web', 'web_mobile', 'all'] &&
+        data.operatingMode in ['manual', 'ai_assisted', 'autonomous_approval'] &&
+        data.targetPercentile in ['90+', '95+', '99+', '99.9+'] &&
+        data.preparationDepth in ['foundation', 'complete', 'advanced'] &&
+        data.currentLevel in ['beginner', 'intermediate', 'advanced'] &&
+        data.graduationStream in ['engineering', 'commerce', 'arts', 'science', 'management', 'other'] &&
+        data.category in ['general', 'obc_ncl', 'ews', 'sc', 'st', 'pwd'] &&
+        data.gender in ['male', 'female', 'other'] &&
+        isValidPercent(data.tenthPercent) &&
+        isValidPercent(data.twelfthPercent) &&
+        isValidPercent(data.graduationPercent) &&
+        data.workExMonths is int && data.workExMonths >= 0 && data.workExMonths <= 120 &&
+        data.dailyStudyHours is number && data.dailyStudyHours >= 1 && data.dailyStudyHours <= 14 &&
+        data.studyStreak is int && data.studyStreak >= 0 && data.studyStreak <= 365 &&
+        isValidPercent(data.preparationProgress) &&
+        data.lastActiveDate is string && data.lastActiveDate.size() <= 20 &&
+        data.diagnosticCompleted is bool &&
+        data.onboardingCompleted is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.section in ['VARC', 'DILR', 'QA', 'MOCK', 'REVISION', 'WAT_PI'] &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80 &&
+        data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 300 &&
+        data.priority in ['high', 'medium', 'low'] &&
+        data.status in ['pending', 'completed'] &&
+        data.scheduledDate is string && data.scheduledDate.size() >= 8 && data.scheduledDate.size() <= 20 &&
+        data.sourceAgent is string && data.sourceAgent.size() >= 1 && data.sourceAgent.size() <= 60 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.type in ['diagnostic', 'sectional', 'mock', 'practice'] &&
+        data.section in ['ALL', 'VARC', 'DILR', 'QA'] &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
+        data.wrongCount is int && data.wrongCount >= 0 && data.wrongCount <= 100 &&
+        data.skippedCount is int && data.skippedCount >= 0 && data.skippedCount <= 100 &&
+        isValidScore(data.rawScore, -100, 300) &&
+        isValidPercent(data.estimatedPercentile) &&
+        isValidScore(data.varcScore, -30, 100) &&
+        isValidScore(data.dilrScore, -30, 100) &&
+        isValidScore(data.qaScore, -30, 100) &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+        isValidPercent(data.accuracyPercent) &&
+        isValidStringList(data.weakTopics, 10) &&
+        data.aiSummary is string && data.aiSummary.size() <= 1500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMistake(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.section in ['VARC', 'DILR', 'QA'] &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80 &&
+        data.questionSummary is string && data.questionSummary.size() >= 1 && data.questionSummary.size() <= 400 &&
+        data.errorType in ['conceptual', 'silly', 'time_pressure', 'misread', 'option_trap'] &&
+        data.correctionNote is string && data.correctionNote.size() <= 600 &&
+        data.revisionStage is int && data.revisionStage >= 0 && data.revisionStage <= 5 &&
+        data.nextReviewDate is string && data.nextReviewDate.size() >= 8 && data.nextReviewDate.size() <= 20 &&
+        data.resolved is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStrategyPlan(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.status in ['proposed', 'approved', 'archived'] &&
+        data.targetPercentile is string && data.targetPercentile.size() >= 2 && data.targetPercentile.size() <= 10 &&
+        data.phaseFocus is string && data.phaseFocus.size() >= 1 && data.phaseFocus.size() <= 120 &&
+        data.rationale is string && data.rationale.size() <= 1200 &&
+        isValidPercent(data.varcTarget) &&
+        isValidPercent(data.dilrTarget) &&
+        isValidPercent(data.qaTarget) &&
+        isValidStringList(data.priorityTopics, 12) &&
+        data.weeklyHoursSplit is string && data.weeklyHoursSplit.size() <= 120 &&
+        data.nextBestAction is string && data.nextBestAction.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+        data.hoursStudied is number && data.hoursStudied >= 0 && data.hoursStudied <= 24 &&
+        data.mood in ['focused', 'confident', 'steady', 'fatigued'] &&
+        data.reflection is string && data.reflection.size() >= 1 && data.reflection.size() <= 1200 &&
+        data.aiCoachingTip is string && data.aiCoachingTip.size() <= 800 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWatPiSession(data, userId) {
+      return data.ownerId is string && data.ownerId == userId &&
+        data.mode in ['WAT', 'PI'] &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 500 &&
+        data.response is string && data.response.size() >= 1 && data.response.size() <= 3000 &&
+        isValidPercent(data.score) &&
+        data.feedback is string && data.feedback.size() <= 2000 &&
+        data.createdAt is timestamp;
+    }
+
+    // 1. User Profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'displayName', 'usageMode', 'platformScope', 'operatingMode',
+          'targetPercentile', 'preparationDepth', 'currentLevel', 'graduationStream',
+          'category', 'gender', 'tenthPercent', 'twelfthPercent', 'graduationPercent',
+          'workExMonths', 'dailyStudyHours', 'studyStreak', 'preparationProgress',
+          'lastActiveDate', 'diagnosticCompleted', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'usageMode', 'platformScope', 'operatingMode',
+          'targetPercentile', 'preparationDepth', 'currentLevel', 'graduationStream',
+          'category', 'gender', 'tenthPercent', 'twelfthPercent', 'graduationPercent',
+          'workExMonths', 'dailyStudyHours', 'studyStreak', 'preparationProgress',
+          'lastActiveDate', 'diagnosticCompleted', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'usageMode', 'platformScope', 'operatingMode',
+            'targetPercentile', 'preparationDepth', 'currentLevel', 'graduationStream',
+            'category', 'gender', 'tenthPercent', 'twelfthPercent', 'graduationPercent',
+            'workExMonths', 'dailyStudyHours', 'onboardingCompleted', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'studyStreak', 'preparationProgress', 'lastActiveDate', 'diagnosticCompleted', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // 2. Study Tasks
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(taskId) &&
+          isOwner(userId) &&
+          isValidStudyTask(incoming(), userId) &&
+          hasParentUser(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'title', 'section', 'topic', 'estimatedMinutes',
+            'priority', 'status', 'scheduledDate', 'sourceAgent', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'title', 'section', 'topic', 'estimatedMinutes',
+            'priority', 'status', 'scheduledDate', 'sourceAgent', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(taskId) &&
+          isOwner(userId) &&
+          isValidStudyTask(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'section', 'topic', 'estimatedMinutes', 'priority',
+              'scheduledDate', 'notes', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+      }
+
+      // 3. Assessments (Diagnostics, Sectionals, Mocks, Practice)
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(userId) && isValidId(assessmentId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(assessmentId) &&
+          isOwner(userId) &&
+          isValidAssessment(incoming(), userId) &&
+          hasParentUser(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'title', 'type', 'section', 'totalQuestions', 'correctCount',
+            'wrongCount', 'skippedCount', 'rawScore', 'estimatedPercentile',
+            'varcScore', 'dilrScore', 'qaScore', 'durationMinutes', 'accuracyPercent',
+            'weakTopics', 'aiSummary', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'title', 'type', 'section', 'totalQuestions', 'correctCount',
+            'wrongCount', 'skippedCount', 'rawScore', 'estimatedPercentile',
+            'varcScore', 'dilrScore', 'qaScore', 'durationMinutes', 'accuracyPercent',
+            'weakTopics', 'aiSummary', 'createdAt'
+          ]) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(assessmentId) && isOwner(userId);
+      }
+
+      // 4. Error Analysis & Mistakes Log
+      match /mistakes/{mistakeId} {
+        allow get: if isValidId(userId) && isValidId(mistakeId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(mistakeId) &&
+          isOwner(userId) &&
+          isValidMistake(incoming(), userId) &&
+          hasParentUser(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'section', 'topic', 'questionSummary', 'errorType',
+            'correctionNote', 'revisionStage', 'nextReviewDate', 'resolved', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'section', 'topic', 'questionSummary', 'errorType',
+            'correctionNote', 'revisionStage', 'nextReviewDate', 'resolved', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(mistakeId) &&
+          isOwner(userId) &&
+          isValidMistake(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'correctionNote', 'revisionStage', 'nextReviewDate', 'resolved', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(mistakeId) && isOwner(userId);
+      }
+
+      // 5. Adaptive Strategy Plans
+      match /strategies/{strategyId} {
+        allow get: if isValidId(userId) && isValidId(strategyId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(strategyId) &&
+          isOwner(userId) &&
+          isValidStrategyPlan(incoming(), userId) &&
+          hasParentUser(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'title', 'status', 'targetPercentile', 'phaseFocus',
+            'rationale', 'varcTarget', 'dilrTarget', 'qaTarget', 'priorityTopics',
+            'weeklyHoursSplit', 'nextBestAction', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'title', 'status', 'targetPercentile', 'phaseFocus',
+            'rationale', 'varcTarget', 'dilrTarget', 'qaTarget', 'priorityTopics',
+            'weeklyHoursSplit', 'nextBestAction', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(strategyId) &&
+          isOwner(userId) &&
+          isValidStrategyPlan(incoming(), userId) &&
+          existing().status != 'archived' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(strategyId) && isOwner(userId);
+      }
+
+      // 6. Preparation Journal
+      match /journal/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidJournalEntry(incoming(), userId) &&
+          hasParentUser(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'date', 'hoursStudied', 'mood', 'reflection', 'aiCoachingTip', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'date', 'hoursStudied', 'mood', 'reflection', 'aiCoachingTip', 'createdAt'
+          ]) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      // 7. WAT-PI Practice Sessions
+      match /watpi/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(sessionId) &&
+          isOwner(userId) &&
+          isValidWatPiSession(incoming(), userId) &&
+          hasParentUser(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'mode', 'prompt', 'response', 'score', 'feedback', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'mode', 'prompt', 'response', 'score', 'feedback', 'createdAt'
+          ]) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+    }
+  }
+}

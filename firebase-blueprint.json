@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "CAT 2027 aspirant profile, academic record, platform preferences, and preparation progress (PII-free).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "usageMode": { "type": "string", "enum": ["personal", "saas", "both"] },
+        "platformScope": { "type": "string", "enum": ["web", "web_mobile", "all"] },
+        "operatingMode": { "type": "string", "enum": ["manual", "ai_assisted", "autonomous_approval"] },
+        "targetPercentile": { "type": "string", "enum": ["90+", "95+", "99+", "99.9+"] },
+        "preparationDepth": { "type": "string", "enum": ["foundation", "complete", "advanced"] },
+        "currentLevel": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "graduationStream": { "type": "string", "enum": ["engineering", "commerce", "arts", "science", "management", "other"] },
+        "category": { "type": "string", "enum": ["general", "obc_ncl", "ews", "sc", "st", "pwd"] },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "tenthPercent": { "type": "number" },
+        "twelfthPercent": { "type": "number" },
+        "graduationPercent": { "type": "number" },
+        "workExMonths": { "type": "integer" },
+        "dailyStudyHours": { "type": "number" },
+        "studyStreak": { "type": "integer" },
+        "preparationProgress": { "type": "number" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
+        "diagnosticCompleted": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "usageMode",
+        "platformScope",
+        "operatingMode",
+        "targetPercentile",
+        "preparationDepth",
+        "currentLevel",
+        "graduationStream",
+        "category",
+        "gender",
+        "tenthPercent",
+        "twelfthPercent",
+        "graduationPercent",
+        "workExMonths",
+        "dailyStudyHours",
+        "studyStreak",
+        "preparationProgress",
+        "lastActiveDate",
+        "diagnosticCompleted",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Daily AI-assigned CAT preparation task or spaced revision item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "section": { "type": "string", "enum": ["VARC", "DILR", "QA", "MOCK", "REVISION", "WAT_PI"] },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "estimatedMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "scheduledDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "sourceAgent": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "section",
+        "topic",
+        "estimatedMinutes",
+        "priority",
+        "status",
+        "scheduledDate",
+        "sourceAgent",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AssessmentRecord": {
+      "title": "AssessmentRecord",
+      "description": "Diagnostic test, sectional test, full-length mock, or practice set result.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["diagnostic", "sectional", "mock", "practice"] },
+        "section": { "type": "string", "enum": ["ALL", "VARC", "DILR", "QA"] },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "skippedCount": { "type": "integer" },
+        "rawScore": { "type": "number" },
+        "estimatedPercentile": { "type": "number" },
+        "varcScore": { "type": "number" },
+        "dilrScore": { "type": "number" },
+        "qaScore": { "type": "number" },
+        "durationMinutes": { "type": "integer" },
+        "accuracyPercent": { "type": "number" },
+        "weakTopics": { "type": "array", "description": "Up to 10 weak topic names." },
+        "aiSummary": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "type",
+        "section",
+        "totalQuestions",
+        "correctCount",
+        "wrongCount",
+        "skippedCount",
+        "rawScore",
+        "estimatedPercentile",
+        "varcScore",
+        "dilrScore",
+        "qaScore",
+        "durationMinutes",
+        "accuracyPercent",
+        "weakTopics",
+        "aiSummary",
+        "createdAt"
+      ]
+    },
+    "MistakeEntry": {
+      "title": "MistakeEntry",
+      "description": "Error log entry tracked for weakness detection and spaced revision.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "section": { "type": "string", "enum": ["VARC", "DILR", "QA"] },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "questionSummary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "errorType": { "type": "string", "enum": ["conceptual", "silly", "time_pressure", "misread", "option_trap"] },
+        "correctionNote": { "type": "string", "maxLength": 600 },
+        "revisionStage": { "type": "integer" },
+        "nextReviewDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "section",
+        "topic",
+        "questionSummary",
+        "errorType",
+        "correctionNote",
+        "revisionStage",
+        "nextReviewDate",
+        "resolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StrategyPlan": {
+      "title": "StrategyPlan",
+      "description": "Adaptive strategy proposal or approved preparation plan from the Strategy Orchestrator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["proposed", "approved", "archived"] },
+        "targetPercentile": { "type": "string", "minLength": 2, "maxLength": 10 },
+        "phaseFocus": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rationale": { "type": "string", "maxLength": 1200 },
+        "varcTarget": { "type": "number" },
+        "dilrTarget": { "type": "number" },
+        "qaTarget": { "type": "number" },
+        "priorityTopics": { "type": "array", "description": "Up to 12 prioritized topics." },
+        "weeklyHoursSplit": { "type": "string", "maxLength": 120 },
+        "nextBestAction": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "status",
+        "targetPercentile",
+        "phaseFocus",
+        "rationale",
+        "varcTarget",
+        "dilrTarget",
+        "qaTarget",
+        "priorityTopics",
+        "weeklyHoursSplit",
+        "nextBestAction",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Daily CAT preparation reflection and mood tracking entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "hoursStudied": { "type": "number" },
+        "mood": { "type": "string", "enum": ["focused", "confident", "steady", "fatigued"] },
+        "reflection": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "aiCoachingTip": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "hoursStudied", "mood", "reflection", "aiCoachingTip", "createdAt"]
+    },
+    "WatPiSession": {
+      "title": "WatPiSession",
+      "description": "Written Ability Test (WAT) or Personal Interview (PI) practice evaluation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["WAT", "PI"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "response": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "score": { "type": "number" },
+        "feedback": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mode", "prompt", "response", "score", "feedback", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only aspirant profile and configuration settings."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Daily AI-generated study tasks and revision items for the aspirant."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/AssessmentRecord" },
+      "description": "Historical diagnostic, sectional, mock, and practice results."
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeEntry" },
+      "description": "Recurring error log entries for weakness detection and spaced repetition."
+    },
+    "/users/{userId}/strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/StrategyPlan" },
+      "description": "Adaptive strategy proposals and approved plans."
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Daily preparation journal entries and coaching notes."
+    },
+    "/users/{userId}/watpi/{sessionId}": {
+      "schema": { "$ref": "#/entities/WatPiSession" },
+      "description": "Saved WAT essays and PI mock evaluations."
+    }
+  }
+}

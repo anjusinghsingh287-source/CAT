@@ -1,0 +1,6 @@
+{
+  "name": "CAT Strategy AI 2027",
+  "description": "AI-powered CAT 2027 preparation and IIM admission strategy platform with 15 specialized agents, adaptive diagnostics, mock analytics, and WAT-PI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
